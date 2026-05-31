@@ -207,7 +207,7 @@ jobs:
 
       - name: Generate today's report
         env:
-          LLM_BACKEND: ${{ vars.LLM_BACKEND || 'anthropic' }}
+          LLM_BACKEND: ${{ vars.LLM_BACKEND || 'deepseek' }}
           LLM_MODEL: ${{ vars.LLM_MODEL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -242,3 +242,14 @@ jobs:
           publish_branch: gh-pages
           keep_files: false  # we restored everything above, so a clean publish is fine
           commit_message: 'daily: report for ${{ github.run_id }}'
+
+      # Push the brief to a Feishu/Lark group via a custom-bot webhook.
+      # No-op (just prints the payload) if FEISHU_WEBHOOK secret is not set,
+      # so the build never fails just because the webhook isn't configured.
+      - name: Notify Feishu group
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          REPORT_PUBLIC_BASE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          REPORT_TZ: ${{ vars.REPORT_TZ || 'Asia/Shanghai' }}
+        run: node scripts/notify-feishu.mjs
